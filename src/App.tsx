@@ -261,7 +261,7 @@ export default function App() {
         <div className="max-w-3xl mx-auto flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-2xl overflow-hidden shadow-md border border-teal-500/30">
-              <img src="/assets/aistudio/IMG_20261207_113439_dc944ebe.jpg" alt="Logo" className="w-full h-full object-cover" crossOrigin="anonymous" />
+              <img src="/logo.png" alt="Logo" className="w-full h-full object-cover" crossOrigin="anonymous" />
             </div>
             <div>
               <h1 className="text-xl font-bold bg-gradient-to-r from-teal-600 via-purple-600 to-amber-500 bg-clip-text text-transparent">
