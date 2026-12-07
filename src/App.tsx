@@ -28,7 +28,6 @@ import {
   ExternalLink,
   ArrowRight
 } from 'lucide-react';
-import { toPng, toBlob } from 'html-to-image';
 import quotesData from './quotes.json';
 
 interface Quote {
@@ -154,13 +153,178 @@ export default function App() {
     setIsModalOpen(true);
   };
 
-  const fontEmbedCSS = "@import url('https://fonts.googleapis.com/css2?family=Noto+Nastaliq+Urdu:wght@400..700&display=swap');";
+  const renderQuoteToCanvas = async (): Promise<string> => {
+    await document.fonts.ready;
+
+    const canvas = document.createElement('canvas');
+    const width = 1080;
+    let height = 1080;
+    if (photoAspectRatio === '9:16') height = 1920;
+    else if (photoAspectRatio === '4:5') height = 1350;
+
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('Could not get canvas context');
+
+    // 1. Draw Background
+    const currentPreset = GRADIENT_PRESETS[photoGradientIndex];
+    if (currentPreset.id === 'pure-black') {
+      ctx.fillStyle = '#000000';
+      ctx.fillRect(0, 0, width, height);
+    } else {
+      const grad = ctx.createLinearGradient(0, 0, width, height);
+      if (currentPreset.id === 'royal-night') {
+        grad.addColorStop(0, '#1e1b4b');
+        grad.addColorStop(0.5, '#581c87');
+        grad.addColorStop(1, '#0f172a');
+      } else if (currentPreset.id === 'emerald-gold') {
+        grad.addColorStop(0, '#064e3b');
+        grad.addColorStop(0.5, '#0f766e');
+        grad.addColorStop(1, '#b45309');
+      } else if (currentPreset.id === 'rose-twilight') {
+        grad.addColorStop(0, '#881337');
+        grad.addColorStop(0.5, '#701a75');
+        grad.addColorStop(1, '#be123c');
+      } else if (currentPreset.id === 'oceanic-mist') {
+        grad.addColorStop(0, '#172554');
+        grad.addColorStop(0.5, '#0369a1');
+        grad.addColorStop(1, '#1e293b');
+      } else if (currentPreset.id === 'velvet-sunset') {
+        grad.addColorStop(0, '#4c0519');
+        grad.addColorStop(0.5, '#78350f');
+        grad.addColorStop(1, '#3b0764');
+      } else if (currentPreset.id === 'classic-noir') {
+        grad.addColorStop(0, '#18181b');
+        grad.addColorStop(0.5, '#134e4a');
+        grad.addColorStop(1, '#09090b');
+      } else {
+        grad.addColorStop(0, '#1e1b4b');
+        grad.addColorStop(1, '#0f172a');
+      }
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, width, height);
+    }
+
+    // 2. Draw Center Watermark Logo
+    try {
+      const logoImg = new Image();
+      logoImg.crossOrigin = 'anonymous';
+      await new Promise((resolve, reject) => {
+        logoImg.onload = resolve;
+        logoImg.onerror = reject;
+        logoImg.src = '/logo.png';
+      });
+      const logoSize = width * 0.5;
+      const logoX = (width - logoSize) / 2;
+      const logoY = (height - logoSize) / 2;
+      ctx.save();
+      ctx.globalAlpha = 0.12;
+      ctx.drawImage(logoImg, logoX, logoY, logoSize, logoSize);
+      ctx.restore();
+    } catch (e) {
+      console.warn('Watermark logo load failed', e);
+    }
+
+    // 3. Draw Header (Category pill on right in RTL)
+    ctx.save();
+    ctx.direction = 'rtl';
+    ctx.textAlign = 'right';
+    
+    ctx.font = '28px "Noto Nastaliq Urdu", serif';
+    const catText = activeQuoteForPhoto?.category || '';
+    const catMetrics = ctx.measureText(catText);
+    const paddingX = 36;
+    const pillWidth = catMetrics.width + paddingX * 2;
+    const pillHeight = 56;
+    const pillX = width - 80 - pillWidth;
+    const pillY = 80;
+
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.2)';
+    ctx.beginPath();
+    ctx.roundRect(pillX, pillY, pillWidth, pillHeight, 28);
+    ctx.fill();
+
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText(catText, pillX + pillWidth - paddingX, pillY + 38);
+
+    // 4. Draw Quote Text (wrapped with proper line height)
+    const quoteText = `"${activeQuoteForPhoto?.quote || ''}"`;
+    const baseFontSize = photoFontSize * 2.2;
+    ctx.font = `${baseFontSize}px 'Noto Nastaliq Urdu', serif`;
+    ctx.textAlign = 'center';
+    
+    const maxWidth = width - 160;
+    const words = quoteText.split(' ');
+    let lines = [];
+    let currentLine = '';
+
+    for (let i = 0; i < words.length; i++) {
+      const testLine = currentLine + words[i] + ' ';
+      const metrics = ctx.measureText(testLine);
+      if (metrics.width > maxWidth && i > 0) {
+        lines.push(currentLine);
+        currentLine = words[i] + ' ';
+      } else {
+        currentLine = testLine;
+      }
+    }
+    lines.push(currentLine);
+
+    const lineHeight = baseFontSize * 1.8;
+    const totalTextHeight = lines.length * lineHeight;
+    
+    const authorFontSize = baseFontSize * 0.7;
+    const authorSpacing = 40;
+    const authorText = `— ${activeQuoteForPhoto?.author || ''}`;
+
+    const blockHeight = totalTextHeight + authorSpacing + authorFontSize;
+    let startY = (height - blockHeight) / 2 + baseFontSize;
+
+    ctx.fillStyle = '#ffffff';
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.5)';
+    ctx.shadowBlur = 10;
+    ctx.shadowOffsetX = 0;
+    ctx.shadowOffsetY = 4;
+
+    for (let i = 0; i < lines.length; i++) {
+      ctx.fillText(lines[i].trim(), width / 2, startY + (i * lineHeight));
+    }
+
+    ctx.font = `${authorFontSize}px 'Noto Nastaliq Urdu', serif`;
+    ctx.fillStyle = '#fde047';
+    ctx.fillText(authorText, width / 2, startY + (lines.length * lineHeight) + authorSpacing);
+
+    ctx.restore();
+
+    // 5. Footer Watermark
+    ctx.save();
+    ctx.direction = 'rtl';
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(80, height - 120);
+    ctx.lineTo(width - 80, height - 120);
+    ctx.stroke();
+
+    ctx.font = '26px "Noto Nastaliq Urdu", serif';
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+    
+    ctx.textAlign = 'right';
+    const footerLeftText = customHandle ? customHandle : 'سادہ باتیں ایپ';
+    ctx.fillText(footerLeftText, width - 80, height - 65);
+
+    ctx.textAlign = 'left';
+    ctx.fillText('Sada Batain', 80, height - 65);
+    ctx.restore();
+
+    return canvas.toDataURL('image/png');
+  };
 
   const handleDownloadImage = async () => {
-    if (!cardPreviewRef.current) return;
     setIsGenerating(true);
     try {
-      const dataUrl = await toPng(cardPreviewRef.current, { pixelRatio: 2, cacheBust: true, fontEmbedCSS });
+      const dataUrl = await renderQuoteToCanvas();
       const link = document.createElement('a');
       link.href = dataUrl;
       link.download = `sada-batain-${Date.now()}.png`;
@@ -175,11 +339,11 @@ export default function App() {
   };
 
   const handleWebShare = async () => {
-    if (!cardPreviewRef.current) return;
     setIsGenerating(true);
     try {
-      const blob = await toBlob(cardPreviewRef.current, { pixelRatio: 2, cacheBust: true, fontEmbedCSS });
-      if (!blob) return;
+      const dataUrl = await renderQuoteToCanvas();
+      const res = await fetch(dataUrl);
+      const blob = await res.blob();
       const file = new File([blob], 'sada-batain.png', { type: 'image/png' });
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
         await navigator.share({
@@ -196,7 +360,11 @@ export default function App() {
         });
         showToast('شیئر ہو گیا!');
       } else {
-        handleDownloadImage();
+        const link = document.createElement('a');
+        link.href = dataUrl;
+        link.download = `sada-batain-${Date.now()}.png`;
+        link.click();
+        showToast('تصویر ڈاؤن لوڈ کر دی گئی ہے');
       }
     } catch (error) {
       console.error(error);
@@ -775,7 +943,7 @@ export default function App() {
                 </div>
 
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'between', fontSize: '12px', position: 'relative', zIndex: 1, width: '100%' }}>
-                  <span style={{ backgroundColor: 'rgba(255,255,255,0.2)', padding: '4px 12px', borderRadius: '9999px', backdropFilter: 'blur(4px)' }}>
+                  <span className="whitespace-nowrap" style={{ backgroundColor: 'rgba(255,255,255,0.2)', padding: '4px 12px', borderRadius: '9999px', backdropFilter: 'blur(4px)' }}>
                     {activeQuoteForPhoto.category}
                   </span>
                   <QuoteIcon style={{ width: '32px', height: '32px', opacity: 0.4, fill: '#ffffff' }} />
@@ -793,8 +961,8 @@ export default function App() {
                 </div>
 
                 <div style={{ paddingTop: '16px', borderTop: '1px solid rgba(255,255,255,0.2)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '11px', color: 'rgba(255,255,255,0.8)', position: 'relative', zIndex: 1 }}>
-                  <span>{customHandle ? customHandle : 'سادہ باتیں ایپ'}</span>
-                  <span style={{ letterSpacing: '0.1em' }}>Sada Batain</span>
+                  <span className="whitespace-nowrap">{customHandle ? customHandle : 'سادہ باتیں ایپ'}</span>
+                  <span className="whitespace-nowrap" style={{ letterSpacing: '0.1em' }}>Sada Batain</span>
                 </div>
               </div>
             </div>
