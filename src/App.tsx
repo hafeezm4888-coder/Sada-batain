@@ -159,13 +159,13 @@ export default function App() {
     setIsGenerating(true);
     try {
       const canvas = await html2canvas(cardPreviewRef.current, {
-        scale: 2,
-        useCORS: true,
-        backgroundColor: null,
-        onclone: (clonedDoc) => {
-          clonedDoc.querySelectorAll('style, link[rel="stylesheet"]').forEach(s => s.remove());
-        }
-      });
+  scale: 2,
+  useCORS: true,
+  allowTaint: true,
+  backgroundColor: null,
+  width: cardPreviewRef.current.offsetWidth,
+  height: cardPreviewRef.current.offsetHeight
+});
       const image = canvas.toDataURL('image/png');
       const link = document.createElement('a');
       link.href = image;
@@ -184,14 +184,14 @@ export default function App() {
     if (!cardPreviewRef.current) return;
     setIsGenerating(true);
     try {
-      const canvas = await html2canvas(cardPreviewRef.current, {
-        scale: 2,
-        useCORS: true,
-        backgroundColor: null,
-        onclone: (clonedDoc) => {
-          clonedDoc.querySelectorAll('style, link[rel="stylesheet"]').forEach(s => s.remove());
-        }
-      });
+    const canvas = await html2canvas(cardPreviewRef.current, {
+  scale: 2,
+  useCORS: true,
+  allowTaint: true,
+  backgroundColor: null,
+  width: cardPreviewRef.current.offsetWidth,
+  height: cardPreviewRef.current.offsetHeight
+});
       
       canvas.toBlob(async (blob) => {
         if (!blob) return;
