@@ -154,11 +154,13 @@ export default function App() {
     setIsModalOpen(true);
   };
 
+  const fontEmbedCSS = "@import url('https://fonts.googleapis.com/css2?family=Noto+Nastaliq+Urdu:wght@400..700&display=swap');";
+
   const handleDownloadImage = async () => {
     if (!cardPreviewRef.current) return;
     setIsGenerating(true);
     try {
-      const dataUrl = await toPng(cardPreviewRef.current, { pixelRatio: 2, cacheBust: true });
+      const dataUrl = await toPng(cardPreviewRef.current, { pixelRatio: 2, cacheBust: true, fontEmbedCSS });
       const link = document.createElement('a');
       link.href = dataUrl;
       link.download = `sada-batain-${Date.now()}.png`;
@@ -176,7 +178,7 @@ export default function App() {
     if (!cardPreviewRef.current) return;
     setIsGenerating(true);
     try {
-      const blob = await toBlob(cardPreviewRef.current, { pixelRatio: 2, cacheBust: true });
+      const blob = await toBlob(cardPreviewRef.current, { pixelRatio: 2, cacheBust: true, fontEmbedCSS });
       if (!blob) return;
       const file = new File([blob], 'sada-batain.png', { type: 'image/png' });
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
@@ -751,10 +753,16 @@ export default function App() {
             <div className="flex justify-center mb-5 overflow-hidden">
               <div 
                 ref={cardPreviewRef}
-                style={{ background: GRADIENT_PRESETS[photoGradientIndex].style, direction: 'rtl', color: '#ffffff' }}
-                className={`w-full max-w-sm rounded-2xl p-8 flex flex-col justify-between shadow-2xl relative overflow-hidden transition-all duration-300 ${
-                  photoAspectRatio === '9:16' ? 'aspect-[9/16]' : photoAspectRatio === '4:5' ? 'aspect-[4/5]' : 'aspect-square'
-                }`}
+                style={{ 
+                  background: GRADIENT_PRESETS[photoGradientIndex].style, 
+                  direction: 'rtl', 
+                  color: '#ffffff',
+                  fontFamily: '"Noto Nastaliq Urdu", serif',
+                  minHeight: photoAspectRatio === '9:16' ? '540px' : photoAspectRatio === '4:5' ? '460px' : '400px',
+                  height: 'auto',
+                  padding: photoFontSize > 26 ? '20px 24px' : '28px 32px'
+                }}
+                className="w-full max-w-sm rounded-2xl flex flex-col justify-between shadow-2xl relative overflow-hidden transition-all duration-300"
               >
                 {/* Center Watermark Logo */}
                 <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none', zIndex: 0, overflow: 'hidden' }}>
@@ -775,7 +783,7 @@ export default function App() {
 
                 <div style={{ margin: 'auto 0', padding: '16px 0', textAlign: 'center', position: 'relative', zIndex: 1 }}>
                   <p 
-                    style={{ fontSize: `${photoFontSize}px`, lineHeight: 1.6, fontWeight: 500, textShadow: '0 2px 4px rgba(0,0,0,0.3)', color: '#ffffff' }}
+                    style={{ fontSize: `${photoFontSize}px`, lineHeight: 1.8, fontWeight: 500, textShadow: '0 2px 4px rgba(0,0,0,0.3)', color: '#ffffff', wordBreak: 'break-word' }}
                   >
                     "{activeQuoteForPhoto.quote}"
                   </p>
