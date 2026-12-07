@@ -28,7 +28,7 @@ import {
   ExternalLink,
   ArrowRight
 } from 'lucide-react';
-import html2canvas from 'html2canvas';
+import { toPng, toBlob } from 'html-to-image';
 import quotesData from './quotes.json';
 
 interface Quote {
@@ -158,17 +158,9 @@ export default function App() {
     if (!cardPreviewRef.current) return;
     setIsGenerating(true);
     try {
-      const canvas = await html2canvas(cardPreviewRef.current, {
-  scale: 2,
-  useCORS: true,
-  allowTaint: true,
-  backgroundColor: null,
-  width: cardPreviewRef.current.offsetWidth,
-  height: cardPreviewRef.current.offsetHeight
-});
-      const image = canvas.toDataURL('image/png');
+      const dataUrl = await toPng(cardPreviewRef.current, { pixelRatio: 2, cacheBust: true });
       const link = document.createElement('a');
-      link.href = image;
+      link.href = dataUrl;
       link.download = `sada-batain-${Date.now()}.png`;
       link.click();
       showToast('تصویر کامیابی سے ڈاؤن لوڈ ہو گئی! 📥');
@@ -184,36 +176,26 @@ export default function App() {
     if (!cardPreviewRef.current) return;
     setIsGenerating(true);
     try {
-    const canvas = await html2canvas(cardPreviewRef.current, {
-  scale: 2,
-  useCORS: true,
-  allowTaint: true,
-  backgroundColor: null,
-  width: cardPreviewRef.current.offsetWidth,
-  height: cardPreviewRef.current.offsetHeight
-});
-      
-      canvas.toBlob(async (blob) => {
-        if (!blob) return;
-        const file = new File([blob], 'sada-batain.png', { type: 'image/png' });
-        if (navigator.canShare && navigator.canShare({ files: [file] })) {
-          await navigator.share({
-            title: 'سادہ باتیں',
-            text: activeQuoteForPhoto?.quote || 'سادہ باتیں ایپ',
-            files: [file],
-          });
-          showToast('کامیابی سے شیئر کر دیا گیا! 🚀');
-        } else if (navigator.share) {
-          await navigator.share({
-            title: 'سادہ باتیں',
-            text: activeQuoteForPhoto?.quote || 'سادہ باتیں ایپ',
-            url: window.location.href,
-          });
-          showToast('شیئر ہو گیا!');
-        } else {
-          handleDownloadImage();
-        }
-      });
+      const blob = await toBlob(cardPreviewRef.current, { pixelRatio: 2, cacheBust: true });
+      if (!blob) return;
+      const file = new File([blob], 'sada-batain.png', { type: 'image/png' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({
+          title: 'سادہ باتیں',
+          text: activeQuoteForPhoto?.quote || 'سادہ باتیں ایپ',
+          files: [file],
+        });
+        showToast('کامیابی سے شیئر کر دیا گیا! 🚀');
+      } else if (navigator.share) {
+        await navigator.share({
+          title: 'سادہ باتیں',
+          text: activeQuoteForPhoto?.quote || 'سادہ باتیں ایپ',
+          url: window.location.href,
+        });
+        showToast('شیئر ہو گیا!');
+      } else {
+        handleDownloadImage();
+      }
     } catch (error) {
       console.error(error);
       showToast('شیئرنگ منسوخ یا غیر تعاون یافتہ ہے');
@@ -519,7 +501,7 @@ export default function App() {
               
               <div className="flex items-center gap-4 mb-4">
                 <div className="w-16 h-16 rounded-2xl overflow-hidden shadow-lg border border-teal-400/40">
-                  <img src="/assets/aistudio/logo.png" alt="Logo" className="w-full h-full object-cover" crossOrigin="anonymous" />
+                  <img src="/logo.png" alt="Logo" className="w-full h-full object-cover" crossOrigin="anonymous" />
                 </div>
                 <div>
                   <h2 className="text-xl font-bold">سادہ باتیں (Sada Batain)</h2>
@@ -777,7 +759,7 @@ export default function App() {
                 {/* Center Watermark Logo */}
                 <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none', zIndex: 0, overflow: 'hidden' }}>
                   <img 
-                    src="/assets/aistudio/logo.png" 
+                    src="/logo.png" 
                     alt="Watermark" 
                     style={{ width: '60%', height: '60%', objectFit: 'cover', borderRadius: '24px', opacity: 0.15 }}
                     crossOrigin="anonymous"
