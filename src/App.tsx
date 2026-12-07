@@ -519,7 +519,7 @@ export default function App() {
               
               <div className="flex items-center gap-4 mb-4">
                 <div className="w-16 h-16 rounded-2xl overflow-hidden shadow-lg border border-teal-400/40">
-                  <img src="/assets/aistudio/IMG_20261207_113439_dc944ebe.jpg" alt="Logo" className="w-full h-full object-cover" crossOrigin="anonymous" />
+                  <img src="/assets/aistudio/logo.png" alt="Logo" className="w-full h-full object-cover" crossOrigin="anonymous" />
                 </div>
                 <div>
                   <h2 className="text-xl font-bold">سادہ باتیں (Sada Batain)</h2>
@@ -777,7 +777,7 @@ export default function App() {
                 {/* Center Watermark Logo */}
                 <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none', zIndex: 0, overflow: 'hidden' }}>
                   <img 
-                    src="/assets/aistudio/IMG_20261207_113439_dc944ebe.jpg" 
+                    src="/assets/aistudio/logo.png" 
                     alt="Watermark" 
                     style={{ width: '60%', height: '60%', objectFit: 'cover', borderRadius: '24px', opacity: 0.15 }}
                     crossOrigin="anonymous"
